@@ -390,38 +390,26 @@
             if (!item || !item.name) return;
 
             const li = document.createElement('li');
-            li.style.display = 'flex';
-            li.style.flexDirection = 'column';
-            li.style.alignItems = 'stretch';
-            li.style.borderBottom = '1px solid #ccc';
-            li.style.paddingBottom = '6px';
-            li.style.marginBottom = '6px';
+            li.className = 'participant-item';
 
             const topRow = document.createElement('div');
-            topRow.style.display = 'flex';
-            topRow.style.alignItems = 'center';
-            topRow.style.justifyContent = 'space-between';
+            topRow.className = 'participant-item-main';
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = item.conyuge ? `💍 ${item.name}` : item.name;
             nameSpan.title = item.conyuge ? `Matrimonio con ${item.conyuge}` : '';
-            nameSpan.style.flex = '1';
-            nameSpan.style.fontWeight = '500';
 
             const configBtn = document.createElement('button');
+            configBtn.type = 'button';
             configBtn.textContent = '⚙️';
             configBtn.title = 'Editar disponibilidad y preferencias';
             configBtn.setAttribute('aria-label', `Editar a ${item.name}`);
             configBtn.onclick = () => openParticipantModal(item.name);
 
             const delBtn = document.createElement('button');
+            delBtn.type = 'button';
             delBtn.textContent = '×';
-            delBtn.style.marginLeft = '6px';
-            delBtn.style.background = 'transparent';
-            delBtn.style.border = 'none';
-            delBtn.style.cursor = 'pointer';
-            delBtn.style.color = '#d32f2f';
-            delBtn.style.fontSize = '1.2em';
+            delBtn.setAttribute('aria-label', `Eliminar a ${item.name}`);
             delBtn.onclick = () => {
                 if (confirm(`¿Eliminar a "${item.name}"?`)) {
                     state.participantes = state.participantes.filter(p => p.name !== item.name);
@@ -439,8 +427,7 @@
             };
 
             const rightGroup = document.createElement('div');
-            rightGroup.style.display = 'flex';
-            rightGroup.style.alignItems = 'center';
+            rightGroup.className = 'participant-item-actions';
             rightGroup.append(configBtn, delBtn);
             topRow.append(nameSpan, rightGroup);
             li.appendChild(topRow);
@@ -460,12 +447,14 @@
                 actions.className = 'participant-item-actions';
                 const gear = document.createElement('button');
                 gear.type = 'button';
+                gear.className = 'icon-btn';
                 gear.textContent = '⚙️';
                 gear.title = 'Editar horarios y participantes de este lugar';
                 gear.setAttribute('aria-label', `Editar ${l}`);
                 gear.onclick = () => openPlaceModal(l);
                 const del = document.createElement('button');
                 del.type = 'button';
+                del.className = 'icon-btn danger';
                 del.textContent = '×';
                 del.setAttribute('aria-label', `Eliminar ${l}`);
                 del.onclick = () => window.removeListItem('lugares', i);
@@ -1345,43 +1334,67 @@
             }
 
             const tr = document.createElement('tr');
+            tr.className = 'day-row';
+            tr.dataset.dia = String(dayOfWeek);
+            const hoy = new Date();
+            if (date.getFullYear() === hoy.getFullYear() && date.getMonth() === hoy.getMonth() && date.getDate() === hoy.getDate()) {
+                tr.classList.add('is-today');
+            }
 
+            // Celda del día: "Lunes 07/12" (el PDF lee este texto) + botón de nota
             const tdDia = document.createElement('td');
-            tdDia.textContent = formatFechaCompleta(date);
-            tdDia.style.verticalAlign = 'middle';
+            tdDia.className = 'c-dia';
+            const diaNombre = document.createElement('span');
+            diaNombre.className = 'dia-nombre';
+            diaNombre.textContent = DIAS_SEMANA[dayOfWeek];
+            const diaFecha = document.createElement('span');
+            diaFecha.className = 'dia-fecha';
+            diaFecha.textContent = formatFechaCompleta(date).split(' ')[1] || '';
+            tdDia.append(diaNombre, document.createTextNode(' '), diaFecha);
+
+            const btnNote = document.createElement('button');
+            btnNote.type = 'button';
+            btnNote.className = 'btn-note icon-btn' + (comentario ? ' has-note' : '');
+            btnNote.textContent = '📝';
+            btnNote.title = 'Añadir o editar nota de este día';
+            btnNote.setAttribute('aria-label', 'Añadir o editar nota de este día');
+            btnNote.onclick = () => {
+                const nota = prompt('Nota:', state.comentarios[dateKey] || '');
+                if (nota === null) return;
+                const texto = nota.trim();
+                if (texto) state.comentarios[dateKey] = texto;
+                else delete state.comentarios[dateKey];
+                saveToStorage();
+                renderTabla();
+            };
+            tdDia.appendChild(btnNote);
             tr.appendChild(tdDia);
 
-            const tdHora = document.createElement('td');
-            const tdLugar = document.createElement('td');
-            const tdPart = document.createElement('td');
-            const tdAcc = document.createElement('td');
-
-            tdHora.style.padding = '0';
-            tdLugar.style.padding = '0';
-            tdPart.style.padding = '0';
-            tdAcc.style.padding = '0';
-            tdHora.style.verticalAlign = 'top';
-            tdLugar.style.verticalAlign = 'top';
-            tdPart.style.verticalAlign = 'top';
-            tdAcc.style.verticalAlign = 'top';
+            // Celda de salidas: una fila (.slot) por horario
+            const tdSlots = document.createElement('td');
+            tdSlots.className = 'c-slots';
 
             horasConfiguradas.forEach((hora, idx) => {
                 const keyBase = getKeyBase(date, hora, idx);
-                const isLast = idx === horasConfiguradas.length - 1;
-                const blockStyle = `display: flex; align-items: center; justify-content: center; min-height: 45px; padding: 5px; border-bottom: ${isLast ? 'none' : '1px solid var(--border, #ccc)'};`;
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.dataset.turno = getTurnoPorHora(hora);
 
-                // Columna Hora
+                // Hora
                 const divHora = document.createElement('div');
-                divHora.style.cssText = blockStyle;
-                divHora.textContent = hora;
-                tdHora.appendChild(divHora);
+                divHora.className = 'slot-hora';
+                const chip = document.createElement('span');
+                chip.className = 'hora-chip';
+                chip.textContent = hora;
+                divHora.appendChild(chip);
 
-                // Columna Lugar
+                // Lugar
                 const divLugar = document.createElement('div');
-                divLugar.style.cssText = blockStyle;
+                divLugar.className = 'slot-lugar';
                 const keyLugar = keyBase + '_lugar';
                 const selLugar = document.createElement('select');
-                selLugar.innerHTML = '<option value="">-- Seleccionar --</option>';
+                selLugar.setAttribute('aria-label', `Lugar, ${formatFechaCompleta(date)} ${hora}`);
+                selLugar.innerHTML = '<option value="">Lugar</option>';
                 const assignedNames = Object.keys(state.manuales)
                     .filter(key => key.startsWith(`${keyBase}_p`))
                     .map(key => state.manuales[key]);
@@ -1409,26 +1422,19 @@
                     renderTabla();
                 };
                 divLugar.appendChild(selLugar);
-                tdLugar.appendChild(divLugar);
 
-                // Columna Participantes
+                // Participantes
                 const divPart = document.createElement('div');
-                divPart.style.cssText = blockStyle + " flex-direction: column; align-items: stretch; justify-content: center; gap: 5px;";
-
-                const selectContainer = document.createElement('div');
-                selectContainer.style.display = 'flex';
-                selectContainer.style.flexDirection = 'column';
-                selectContainer.style.gap = '5px';
-
+                divPart.className = 'slot-part';
                 const currentSlotCount = 3;
 
                 const createSelect = (slotIndex) => {
                     const keyPart = `${keyBase}_p${slotIndex}`;
                     const selPart = document.createElement('select');
                     selPart.className = 'select-participante-row';
-                    selPart.style.width = '100%';
                     selPart.title = '⭐ indica un compañero preferido de otro participante asignado a esta salida';
-                    selPart.innerHTML = '<option value="">-- Seleccionar --</option>';
+                    selPart.setAttribute('aria-label', `Participante ${slotIndex}, ${formatFechaCompleta(date)} ${hora}`);
+                    selPart.innerHTML = '<option value="">Participante</option>';
 
                     const assignedName = state.manuales[keyPart];
                     const namesAssignedToOtherSlots = new Set(Object.keys(state.manuales)
@@ -1484,93 +1490,59 @@
                     return selPart;
                 };
 
-                for (let slot = 1; slot <= currentSlotCount; slot++) {
-                    selectContainer.appendChild(createSelect(slot));
+                for (let s = 1; s <= currentSlotCount; s++) {
+                    divPart.appendChild(createSelect(s));
                 }
 
-                divPart.appendChild(selectContainer);
-                tdPart.appendChild(divPart);
-
-                // Columna Acciones
+                // Acciones de la salida
                 const divAcc = document.createElement('div');
-                divAcc.style.cssText = blockStyle;
-                if (idx === 0) {
-                    const btnNote = document.createElement('button');
-                    btnNote.type = 'button';
-                    btnNote.className = 'btn-note';
-                    btnNote.textContent = '📝';
-                    btnNote.title = 'Añadir o editar nota de este día';
-                    btnNote.setAttribute('aria-label', 'Añadir o editar nota de este día');
-                    btnNote.onclick = () => {
-                        const nota = prompt('Nota:', state.comentarios[dateKey] || '');
-                        if (nota === null) return;
-                        const texto = nota.trim();
-                        if (texto) state.comentarios[dateKey] = texto;
-                        else delete state.comentarios[dateKey];
-                        saveToStorage();
-                        renderTabla();
-                    };
-                    divAcc.appendChild(btnNote);
+                divAcc.className = 'slot-acc';
+
+                const mkBtn = (txt, title, cls, fn) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'icon-btn' + (cls ? ' ' + cls : '');
+                    b.textContent = txt;
+                    b.title = title;
+                    b.setAttribute('aria-label', title);
+                    b.onclick = fn;
+                    return b;
+                };
+
+                if (Object.prototype.hasOwnProperty.call(state.configFechas, getDateKey(date)) && idx > 0) {
+                    divAcc.appendChild(mkBtn('−', 'Eliminar este horario de este día', 'danger', () => removeFechaHorario(date, idx)));
                 }
-                const btnAddSalida = document.createElement('button');
-                btnAddSalida.textContent = '➕';
-                btnAddSalida.title = 'Añadir otra salida este día';
-                btnAddSalida.setAttribute('aria-label', 'Añadir otra salida este día');
-                btnAddSalida.onclick = () => {
+
+                divAcc.appendChild(mkBtn('➕', 'Añadir otra salida este día', '', () => {
                     const nuevaHora = prompt(`Horario para otra salida el ${formatFechaCompleta(date)}:`);
                     if (nuevaHora === null || !nuevaHora.trim()) return;
                     const horariosActuales = getHorasConfiguradas(date);
                     updateFechaHorario(date, [...horariosActuales, nuevaHora.trim()]);
-                };
+                }));
 
-                const btnEditarHorario = document.createElement('button');
-                btnEditarHorario.textContent = '✏️';
-                btnEditarHorario.title = 'Editar horario de esta salida';
-                btnEditarHorario.setAttribute('aria-label', 'Editar horario de esta salida');
-                btnEditarHorario.onclick = () => {
+                divAcc.appendChild(mkBtn('✏️', 'Editar horario de esta salida', '', () => {
                     const nuevaHora = prompt(`Editar horario para ${state.manuales[keyBase + '_lugar'] || 'este lugar'} el ${formatFechaCompleta(date)}:`, hora);
                     if (nuevaHora === null || !nuevaHora.trim() || nuevaHora.trim() === hora) return;
-
                     const horariosActuales = getHorasConfiguradas(date);
                     const horariosActualizados = [...horariosActuales];
                     horariosActualizados[idx] = nuevaHora.trim();
                     updateFechaHorario(date, horariosActualizados, keyBase, getKeyBase(date, nuevaHora.trim(), idx));
-                };
+                }));
 
-                const btnClearRow = document.createElement('button');
-                btnClearRow.textContent = '🗑️';
-                btnClearRow.style.background = 'transparent';
-                btnClearRow.style.border = 'none';
-                btnClearRow.style.cursor = 'pointer';
-                btnClearRow.onclick = () => {
+                divAcc.appendChild(mkBtn('🗑️', 'Vaciar lugar y participantes de esta salida', 'danger', () => {
                     delete state.manuales[keyBase + '_lugar'];
                     Object.keys(state.manuales).forEach(k => {
-                        if (k.startsWith(`${keyBase}_p`)) {
-                            delete state.manuales[k];
-                        }
+                        if (k.startsWith(`${keyBase}_p`)) delete state.manuales[k];
                     });
                     saveToStorage();
                     renderTabla();
-                };
-                if (Object.prototype.hasOwnProperty.call(state.configFechas, getDateKey(date)) &&
-                    idx > 0) {
-                    const btnRemoveHorario = document.createElement('button');
-                    btnRemoveHorario.type = 'button';
-                    btnRemoveHorario.textContent = '−';
-                    btnRemoveHorario.title = 'Eliminar este horario de este día';
-                    btnRemoveHorario.setAttribute('aria-label', 'Eliminar este horario de este día');
-                    btnRemoveHorario.onclick = () => removeFechaHorario(date, idx);
-                    divAcc.appendChild(btnRemoveHorario);
-                }
-                divAcc.append(btnAddSalida, btnEditarHorario);
-                divAcc.appendChild(btnClearRow);
-                tdAcc.appendChild(divAcc);
+                }));
+
+                slot.append(divHora, divLugar, divPart, divAcc);
+                tdSlots.appendChild(slot);
             });
 
-            tr.appendChild(tdHora);
-            tr.appendChild(tdLugar);
-            tr.appendChild(tdPart);
-            tr.appendChild(tdAcc);
+            tr.appendChild(tdSlots);
 
             els.tablaBody.appendChild(tr);
         });
@@ -2017,15 +1989,16 @@
             const mobileLayout = window.matchMedia('(max-width: 850px)');
             const updateSidebarButton = isOpen => {
                 els.toggleSidebar.setAttribute('aria-expanded', String(isOpen));
-                if (!mobileLayout.matches) return;
-                const sidebarText = document.getElementById('sidebarText');
-                const sidebarIcon = document.getElementById('sidebarIcon');
-                if (sidebarText) sidebarText.textContent = isOpen ? 'Cerrar gestión' : 'Abrir gestión';
-                if (sidebarIcon) sidebarIcon.textContent = isOpen ? '✕' : '☰';
+                els.toggleSidebar.classList.toggle('is-open', isOpen);
+                document.body.classList.toggle('drawer-open', isOpen && mobileLayout.matches);
             };
             if (mobileLayout.matches) {
                 els.layout.classList.add('sidebar-hidden');
                 updateSidebarButton(false);
+            } else {
+                // En pantallas medianas el panel empieza cerrado para dejarle espacio a la tabla
+                if (window.matchMedia('(max-width: 1100px)').matches) els.layout.classList.add('sidebar-hidden');
+                updateSidebarButton(!els.layout.classList.contains('sidebar-hidden'));
             }
 
             els.toggleSidebar.onclick = () => {
@@ -2083,14 +2056,12 @@
                         }
 
                         const tds = tr.querySelectorAll('td');
-                        if (tds.length < 4) return;
+                        if (tds.length < 2) return;
 
-                        const dia = tds[0].textContent.trim();
-                        const divHoras = tds[1].querySelectorAll(':scope > div');
-                        const divLugares = tds[2].querySelectorAll(':scope > div');
-                        const divParts = tds[3].querySelectorAll(':scope > div');
+                        const dia = (tds[0].querySelector('.dia-nombre').textContent + ' ' + tds[0].querySelector('.dia-fecha').textContent).trim();
+                        const slotsDia = tr.querySelectorAll('.slot');
 
-                        const totalTurnos = divHoras.length;
+                        const totalTurnos = slotsDia.length;
                         if (totalTurnos === 0) return;
 
                         const nombreDia = dia.split(/\s+/)[0];
@@ -2111,12 +2082,12 @@
                         const diaCorto = dia.replace(/^(\S+)\s+(\d{1,2})\/\d{1,2}$/, '$1 $2');
 
                         for (let i = 0; i < totalTurnos; i++) {
-                            const hora = divHoras[i].textContent.trim() || '---';
+                            const hora = slotsDia[i].querySelector('.slot-hora').textContent.trim() || '---';
 
-                            const selLugar = divLugares[i] ? divLugares[i].querySelector('select') : null;
+                            const selLugar = slotsDia[i].querySelector('.slot-lugar select');
                             const lugar = (selLugar && selLugar.value) ? selLugar.value : '---';
 
-                            const selectsPart = divParts[i] ? divParts[i].querySelectorAll('select') : [];
+                            const selectsPart = slotsDia[i].querySelectorAll('.slot-part select');
                             const participantes = Array.from(selectsPart)
                                 .slice(0, 3)
                                 .map(select => select.value || '');
