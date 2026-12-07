@@ -3,12 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📋 Programa de Predicación Pública</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cronograma de Predicación Pública</title>
 
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#F9F4EA" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1B1A14" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F2F4F1">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
 
@@ -19,12 +18,41 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tema-meetgen.css">
+    <link rel="stylesheet" href="css/layout-refresh.css">
+    <script>
+        (function () {
+            var m = document.querySelector('meta[name="theme-color"]');
+            function updateTheme() {
+                var theme = document.body
+                    ? document.body.getAttribute("data-theme")
+                    : document.documentElement.getAttribute("data-theme");
+                m.setAttribute("content",
+                    theme === "dark" ? "#273544" : "#F2F4F1");
+            }
+            document.addEventListener("DOMContentLoaded", function () {
+                updateTheme();
+                new MutationObserver(updateTheme).observe(document.body, {
+                    attributes: true,
+                    attributeFilter: ["data-theme"]
+                });
+            });
+            updateTheme();
+            new MutationObserver(updateTheme).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["data-theme"]
+            });
+        })();
+    </script>
 </head>
 
 <body>
 
     <div class="header-flex">
-        <h1 class="header-title">Cronograma de predicación pública</h1>
+        <div class="brand">
+            <span class="brand-kicker">PLANIFICADOR MENSUAL</span>
+            <h1 class="header-title">Cronograma de predicación pública</h1>
+        </div>
         <div id="header-actions">
             <button id="btnExportSave" type="button">💾 Guardar sesión</button>
             <button id="btnImportSave" type="button">📂 Cargar sesión</button>
@@ -38,35 +66,35 @@
         </div>
     </div>
 
-    <section class="date-range-menu" aria-labelledby="dateRangeTitle">
-        <h2 id="dateRangeTitle">Rango de fechas</h2>
+    <details class="date-range-panel" open>
+        <summary id="dateRangeTitle">Rango de fechas</summary>
         <div class="date-range-controls">
-            <label for="fechaInicio">
-                Fecha inicio
+            <div class="date-range-field">
+                <label for="fechaInicio">Fecha Inicio:</label>
                 <input type="date" id="fechaInicio">
-            </label>
-            <label for="fechaFinal">
-                Fecha final
+            </div>
+            <div class="date-range-field">
+                <label for="fechaFinal">Fecha Final:</label>
                 <input type="date" id="fechaFinal">
-            </label>
-            <label for="cantidadFechas">
-                Predefinido
+            </div>
+            <div class="date-range-field">
+                <label for="cantidadFechas">Predefinido:</label>
                 <select id="cantidadFechas">
                     <option value="custom">Personalizado...</option>
                     <option value="7">1 Semana</option>
                     <option value="15">15 Días</option>
                     <option value="30" selected>1 Mes (30 días)</option>
                 </select>
-            </label>
-            <label for="inicioSemanaSelect">
-                Inicio de semana
+            </div>
+            <div class="date-range-field">
+                <label for="inicioSemanaSelect">Inicio de Semana:</label>
                 <select id="inicioSemanaSelect">
                     <option value="1" selected>Lunes</option>
                     <option value="0">Domingo</option>
                 </select>
-            </label>
+            </div>
         </div>
-    </section>
+    </details>
 
     <div class="main-layout">
         <div id="sidebarOverlay" class="sidebar-overlay"></div>
